@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 
+export const FOOTSTEP_INTERVAL = Math.PI / 10;
+
 export class Footprints {
   constructor(scene, groundY, scale = 1) {
     this.scene = scene;
     this.groundY = groundY;
-    this.stepTimer = 0;
+    this.lastStepIndex = null;
     this.nextFootIsLeft = true;
     this.footPosition = new THREE.Vector3();
     this.footprints = [];
     this.lifetime = 3.5;
     this.baseOpacity = 0.55;
-    this.stepInterval = 0.12;
+    this.stepInterval = FOOTSTEP_INTERVAL;
     this.geometry = this.createGeometry(scale);
     this.softEdgeTexture = this.createSoftEdgeTexture();
     this.material = new THREE.MeshBasicMaterial({
@@ -24,18 +26,22 @@ export class Footprints {
   }
   
 
-  update(delta, isMoving, group, leftFootOffset, rightFootOffset) {
+  update(delta, isMoving, group, leftFoot, rightFoot, movementTime) {
     this.updateExistingFootprints(delta);
 
+    const stepIndex = Math.floor(movementTime / this.stepInterval);
     if (!isMoving) {
-      this.stepTimer = 0;
+      this.lastStepIndex = stepIndex;
       return;
     }
 
-    this.stepTimer += delta;
-    while (this.stepTimer >= this.stepInterval) {
-      this.stepTimer -= this.stepInterval;
-      this.addFootprint(group, leftFootOffset, rightFootOffset, this.nextFootIsLeft);
+    if (this.lastStepIndex === null) {
+      this.lastStepIndex = stepIndex;
+    }
+
+    while (this.lastStepIndex < stepIndex) {
+      this.lastStepIndex += 1;
+      this.addFootprint(group, leftFoot, rightFoot, this.nextFootIsLeft);
       this.nextFootIsLeft = !this.nextFootIsLeft;
     }
   }
@@ -75,16 +81,15 @@ export class Footprints {
     return new THREE.CanvasTexture(canvas);
   }
 
-  addFootprint(group, leftFootOffset, rightFootOffset, isLeft) {
-    const footOffset = isLeft ? leftFootOffset : rightFootOffset;
-    if (footOffset) {
-      this.footPosition.copy(footOffset);
+  addFootprint(group, leftFoot, rightFoot, isLeft) {
+    const foot = isLeft ? leftFoot : rightFoot;
+    if (foot) {
+      foot.getWorldPosition(this.footPosition);
     } else {
       this.footPosition.set(isLeft ? -0.12 : 0.12, 0, 0);
+      group.localToWorld(this.footPosition);
     }
 
-    this.footPosition.y = 0;
-    group.localToWorld(this.footPosition);
     this.footPosition.y = this.groundY + 0.005;
     const direction = group.rotation.y;
     const footprint = new THREE.Mesh(this.geometry, this.material.clone());
