@@ -21,6 +21,7 @@ export class Olaf {
     // Build Olaf
     this.createFeet();
     this.createLowerBody();
+    this.createUpperBody();
 
     // Position Olaf on the snow ground
     this.group.position.set(0, this.groundY, 0);
