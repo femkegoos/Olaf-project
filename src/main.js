@@ -57,6 +57,7 @@ canvas.addEventListener('pointerdown', (event) => {
   });
 });
 
+
 window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     selectedSnowgie = null;
