@@ -13,6 +13,8 @@ export class SceneManager {
     this.scene.fog = new THREE.Fog(fogColor, 100, 200);
 
     this.cameraViewSize = 45;
+    this.cameraTarget = new THREE.Vector3();
+    this.cameraOffset = new THREE.Vector3(0, 38, 55);
     const aspect = window.innerWidth / window.innerHeight;
     const viewHeight = this.cameraViewSize * Math.max(1, 1 / aspect);
     const viewWidth = viewHeight * aspect;
@@ -24,8 +26,8 @@ export class SceneManager {
       0.1,
       200,
     );
-    this.camera.position.set(0, 38, 55);
-    this.camera.lookAt(0, 0, 0);
+    this.camera.position.copy(this.cameraOffset);
+    this.camera.lookAt(this.cameraTarget);
 
     this.scene.add(new THREE.AmbientLight(0xffffff, 1.5));
 
@@ -59,6 +61,57 @@ export class SceneManager {
     this.camera.bottom = -viewHeight / 2;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+
+  updateCamera(delta, snowgies, selectedSnowgie) {
+    const positionedSnowgies = snowgies.filter((snowgie) => snowgie.group);
+    if (positionedSnowgies.length === 0) {
+      return;
+    }
+
+    let targetPosition;
+    let targetZoom;
+    if (selectedSnowgie && selectedSnowgie.group) {
+      targetPosition = selectedSnowgie.group.position.clone();
+      targetPosition.y += 0.75;
+      targetZoom = 3;
+    } else {
+      const bounds = new THREE.Box3();
+      positionedSnowgies.forEach((snowgie) => bounds.expandByPoint(snowgie.group.position));
+      targetPosition = bounds.getCenter(new THREE.Vector3());
+      targetPosition.y += 0.75;
+      targetZoom = this.getOverviewZoom(positionedSnowgies, targetPosition);
+    }
+
+    const smoothing = 1 - Math.exp(-4 * delta);
+    this.cameraTarget.lerp(targetPosition, smoothing);
+    this.camera.position.copy(this.cameraTarget).add(this.cameraOffset);
+    this.camera.lookAt(this.cameraTarget);
+    this.camera.zoom = THREE.MathUtils.damp(this.camera.zoom, targetZoom, 4, delta);
+    this.camera.updateProjectionMatrix();
+  }
+
+  getOverviewZoom(snowgies, targetPosition) {
+    const inverseCameraRotation = this.camera.quaternion.clone().invert();
+    let maxScreenX = 0;
+    let maxScreenY = 0;
+
+    snowgies.forEach((snowgie) => {
+      const localPosition = snowgie.group.position
+        .clone()
+        .sub(targetPosition)
+        .applyQuaternion(inverseCameraRotation);
+      maxScreenX = Math.max(maxScreenX, Math.abs(localPosition.x));
+      maxScreenY = Math.max(maxScreenY, Math.abs(localPosition.y));
+    });
+
+    const aspect = window.innerWidth / window.innerHeight;
+    const requiredViewSize = Math.max(
+      (maxScreenX * 2.5) / Math.max(1, aspect),
+      (maxScreenY * 2.5) / Math.max(1, 1 / aspect),
+      this.cameraViewSize,
+    );
+    return Math.max(0.55, Math.min(1, this.cameraViewSize / requiredViewSize));
   }
 
   render() {

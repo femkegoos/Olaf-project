@@ -51,7 +51,7 @@ export class Snowgie {
     this.sitsDuringRest = false;
     this.sitProgress = 0;
     this.movementTime = 0;
-    this.movementSpeed = 4;
+    this.movementSpeed = 2;
     this.currentSpeed = 0;
     this.restTimeRemaining = 0;
     this.moveDirection = new THREE.Vector3();
@@ -160,9 +160,13 @@ export class Snowgie {
     this.neighbors = snowgies.filter((snowgie) => snowgie !== this);
   }
 
-  update(delta) {
+  update(delta, controlDirection = null) {
     if (!this.group) {
       return null;
+    }
+
+    if (controlDirection) {
+      return this.updateControlled(delta, controlDirection);
     }
 
     if (this.isResting) {
@@ -254,6 +258,49 @@ export class Snowgie {
     this.movementTime += delta;
 
     this.animateFeet(isMoving, delta);
+    if (this.mixer) {
+      this.mixer.update(delta);
+    }
+
+    return this.group.position;
+  }
+
+  updateControlled(delta, direction) {
+    this.isResting = false;
+    this.sitsDuringRest = false;
+    this.restTimeRemaining = 0;
+    this.sitProgress = 0;
+    this.applySittingPose();
+
+    this.moveDirection.copy(direction);
+    const isMoving = this.moveDirection.lengthSq() > 0;
+    if (isMoving) {
+      this.moveDirection.normalize();
+      const targetRotation = Math.atan2(this.moveDirection.x, this.moveDirection.z);
+      const rotationDelta = Math.atan2(
+        Math.sin(targetRotation - this.group.rotation.y),
+        Math.cos(targetRotation - this.group.rotation.y),
+      );
+      this.group.rotation.y += rotationDelta * (1 - Math.exp(-5 * delta));
+      this.moveDirection.set(
+        Math.sin(this.group.rotation.y),
+        0,
+        Math.cos(this.group.rotation.y),
+      );
+    }
+
+    const targetSpeed = isMoving ? this.movementSpeed : 0;
+    this.currentSpeed = THREE.MathUtils.damp(this.currentSpeed, targetSpeed, 4, delta);
+    this.footprints.update(
+      delta,
+      this.currentSpeed > 0.35,
+      this.group,
+      this.leftFootOffset,
+      this.rightFootOffset,
+    );
+    this.group.position.addScaledVector(this.moveDirection, this.currentSpeed * delta);
+    this.movementTime += delta;
+    this.animateFeet(this.currentSpeed > 0.35, delta);
     if (this.mixer) {
       this.mixer.update(delta);
     }
