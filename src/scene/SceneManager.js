@@ -34,6 +34,13 @@ export class SceneManager {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.enablePan = false;
+    this.controls.maxPolarAngle = Math.acos(
+      THREE.MathUtils.clamp(
+        (20 - 0.75) / this.cameraOffset.length(),
+        -1,
+        1,
+      ),
+    );
     this.lastSelectedSnowgie = undefined;
     this.manualCameraControl = false;
     this.controls.addEventListener('start', () => {
