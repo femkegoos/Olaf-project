@@ -57,4 +57,27 @@ export class Olaf {
     this.group.add(this.leftFoot);
     this.group.add(this.rightFoot);
   }
+
+  createLowerBody() {
+    // Geometry for Olaf's lower snowball
+    const bodyGeometry = new THREE.SphereGeometry(
+      0.85,
+      32,
+      32
+    );
+
+    this.lowerBody = new THREE.Mesh(
+      bodyGeometry,
+      this.snowMaterial
+    );
+
+    // Shape and position the lower body above the feet
+    this.lowerBody.scale.set(1, 0.95, 0.9);
+    this.lowerBody.position.set(0, 1.05, 0);
+
+    // Add the lower body to Olaf's main group
+    this.group.add(this.lowerBody);
+  }
+
 }
+
