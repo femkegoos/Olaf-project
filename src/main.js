@@ -55,8 +55,10 @@ canvas.addEventListener('pointerdown', (event) => {
       nearestDistance = distance;
     }
   });
+  if (selectedSnowgie) {
+    sceneManager.resetCameraDirection();
+  }
 });
-
 
 window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
