@@ -18,7 +18,6 @@ const snowgies = [
   ),
 ];
 snowgies.forEach((snowgie) => snowgie.setNeighbors(snowgies));
-const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 const pressedKeys = new Set();
 const movementInput = new THREE.Vector3();
@@ -30,46 +29,32 @@ canvas.addEventListener('pointerdown', (event) => {
     ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
     -((event.clientY - bounds.top) / bounds.height) * 2 + 1,
   );
-  raycaster.setFromCamera(pointer, sceneManager.camera);
 
-  const snowgieGroups = snowgies
-    .map((snowgie) => snowgie.group)
-    .filter(Boolean);
-  const intersections = raycaster.intersectObjects(snowgieGroups, true);
-  if (intersections.length > 0) {
-    let clickedObject = intersections[0].object;
-    while (clickedObject && !snowgies.some((snowgie) => snowgie.group === clickedObject)) {
-      clickedObject = clickedObject.parent;
+  selectedSnowgie = null;
+  let nearestDistance = Infinity;
+  snowgies.forEach((snowgie) => {
+    if (!snowgie.group) {
+      return;
     }
-    selectedSnowgie = snowgies.find((snowgie) => snowgie.group === clickedObject) || null;
-  } else {
-    let nearestSnowgie = null;
-    let nearestDistance = Infinity;
-    snowgies.forEach((snowgie) => {
-      if (!snowgie.group) {
-        return;
-      }
 
-      const screenPosition = snowgie.group.position
-        .clone()
-        .add(new THREE.Vector3(0, snowgie.modelHeight / 2, 0))
-        .project(sceneManager.camera);
-      const distanceX = (screenPosition.x - pointer.x) * bounds.width / 2;
-      const distanceY = (screenPosition.y - pointer.y) * bounds.height / 2;
-      const distance = Math.hypot(distanceX, distanceY);
-      const hitRadius = Math.max(
-        12,
-        (snowgie.modelHeight * bounds.height * sceneManager.camera.zoom)
-          / (sceneManager.camera.top - sceneManager.camera.bottom)
-          * 0.7,
-      );
-      if (distance <= hitRadius && distance < nearestDistance) {
-        nearestSnowgie = snowgie;
-        nearestDistance = distance;
-      }
-    });
-    selectedSnowgie = nearestSnowgie;
-  }
+    const screenPosition = snowgie.group.position
+      .clone()
+      .add(new THREE.Vector3(0, snowgie.modelHeight / 2, 0))
+      .project(sceneManager.camera);
+    const distanceX = (screenPosition.x - pointer.x) * bounds.width / 2;
+    const distanceY = (screenPosition.y - pointer.y) * bounds.height / 2;
+    const distance = Math.hypot(distanceX, distanceY);
+    const hitRadius = Math.max(
+      24,
+      (snowgie.modelHeight * bounds.height * sceneManager.camera.zoom)
+        / (sceneManager.camera.top - sceneManager.camera.bottom)
+        * 0.7,
+    );
+    if (distance <= hitRadius && distance < nearestDistance) {
+      selectedSnowgie = snowgie;
+      nearestDistance = distance;
+    }
+  });
 });
 
 window.addEventListener('keydown', (event) => {

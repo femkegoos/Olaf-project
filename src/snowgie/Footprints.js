@@ -26,7 +26,7 @@ export class Footprints {
   }
   
 
-  update(delta, isMoving, group, leftFoot, rightFoot, movementTime) {
+  update(delta, isMoving, group, leftFoot, rightFoot, movementTime, speedMultiplier = 1) {
     this.updateExistingFootprints(delta);
 
     const stepIndex = Math.floor(movementTime / this.stepInterval);
@@ -41,7 +41,13 @@ export class Footprints {
 
     while (this.lastStepIndex < stepIndex) {
       this.lastStepIndex += 1;
-      this.addFootprint(group, leftFoot, rightFoot, this.nextFootIsLeft);
+      this.addFootprint(
+        group,
+        leftFoot,
+        rightFoot,
+        this.nextFootIsLeft,
+        this.lifetime / Math.max(1, speedMultiplier),
+      );
       this.nextFootIsLeft = !this.nextFootIsLeft;
     }
   }
@@ -81,7 +87,7 @@ export class Footprints {
     return new THREE.CanvasTexture(canvas);
   }
 
-  addFootprint(group, leftFoot, rightFoot, isLeft) {
+  addFootprint(group, leftFoot, rightFoot, isLeft, lifetime) {
     const foot = isLeft ? leftFoot : rightFoot;
     if (foot) {
       foot.getWorldPosition(this.footPosition);
@@ -96,7 +102,7 @@ export class Footprints {
     footprint.position.copy(this.footPosition);
     footprint.rotation.y = direction;
     this.scene.add(footprint);
-    this.footprints.push({ mesh: footprint, age: 0 });
+    this.footprints.push({ mesh: footprint, age: 0, lifetime });
   }
 
   updateExistingFootprints(delta) {
@@ -104,12 +110,12 @@ export class Footprints {
       const footprint = this.footprints[i];
       footprint.age += delta;
 
-      if (footprint.age >= this.lifetime) {
+      if (footprint.age >= footprint.lifetime) {
         this.scene.remove(footprint.mesh);
         footprint.mesh.material.dispose();
         this.footprints.splice(i, 1);
       } else {
-        const remainingLife = 1 - footprint.age / this.lifetime;
+        const remainingLife = 1 - footprint.age / footprint.lifetime;
         footprint.mesh.material.opacity = this.baseOpacity * remainingLife;
       }
     }

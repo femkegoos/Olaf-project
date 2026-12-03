@@ -50,6 +50,7 @@ export class Snowgie {
     this.sitProgress = 0;
     this.movementTime = 0;
     this.movementSpeed = 2;
+    this.controlledMovementSpeed = 6;
     this.currentSpeed = 0;
     this.restTimeRemaining = 0;
     this.moveDirection = new THREE.Vector3();
@@ -235,7 +236,9 @@ export class Snowgie {
       this.moveDirection,
       Math.min(this.currentSpeed * delta, distanceToTarget),
     );
-    this.movementTime += delta;
+    this.movementTime += isMoving
+      ? delta * this.currentSpeed / this.movementSpeed
+      : 0;
 
     this.animateFeet(isMoving, delta);
     if (this.mixer) {
@@ -248,6 +251,7 @@ export class Snowgie {
       this.leftFoot,
       this.rightFoot,
       this.movementTime,
+      this.currentSpeed / this.movementSpeed,
     );
 
     return this.group.position;
@@ -277,21 +281,25 @@ export class Snowgie {
       );
     }
 
-    const targetSpeed = isMoving ? this.movementSpeed : 0;
+    const targetSpeed = isMoving ? this.controlledMovementSpeed : 0;
     this.currentSpeed = THREE.MathUtils.damp(this.currentSpeed, targetSpeed, 4, delta);
+    const isWalking = isMoving && this.currentSpeed > 0.35;
     this.group.position.addScaledVector(this.moveDirection, this.currentSpeed * delta);
-    this.movementTime += delta;
-    this.animateFeet(this.currentSpeed > 0.35, delta);
+    this.movementTime += isWalking
+      ? delta * this.currentSpeed / this.movementSpeed
+      : 0;
+    this.animateFeet(isWalking, delta);
     if (this.mixer) {
       this.mixer.update(delta);
     }
     this.footprints.update(
       delta,
-      this.currentSpeed > 0.35,
+      isWalking,
       this.group,
       this.leftFoot,
       this.rightFoot,
       this.movementTime,
+      this.currentSpeed / this.movementSpeed,
     );
 
     return this.group.position;
