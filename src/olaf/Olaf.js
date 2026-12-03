@@ -101,5 +101,57 @@ export class Olaf {
   // Add the upper body to Olaf's main group
   this.group.add(this.upperBody);
 }
+createHead() {
+  // Base geometry for Olaf's characteristic head
+  const headGeometry = new THREE.SphereGeometry(
+    0.65,
+    48,
+    48
+  );
+
+  // Modify the vertices to create Olaf's head shape
+  const position = headGeometry.attributes.position;
+
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    const y = position.getY(i);
+    const z = position.getZ(i);
+
+    // Normalized vertical position
+    const normalizedY = y / 0.65;
+
+    // Wider cheeks and a narrower top and bottom
+    const cheekShape =
+      1 + 0.18 * Math.exp(-Math.pow((normalizedY - 0.05) / 0.45, 2));
+
+    const topShape = 1 - 0.18 * Math.max(0, normalizedY);
+    const bottomShape = 1 - 0.25 * Math.max(0, -normalizedY);
+
+    const width = cheekShape * topShape * bottomShape;
+
+    position.setXYZ(
+      i,
+      x * width,
+      y,
+      z * width
+    );
+  }
+
+  headGeometry.computeVertexNormals();
+
+  this.head = new THREE.Mesh(
+    headGeometry,
+    this.snowMaterial
+  );
+
+  // Give Olaf's head its elongated proportions
+  this.head.scale.set(0.95, 1.2, 0.9);
+
+  // Position the head above the upper body
+  this.head.position.set(0, 3.35, 0);
+
+  // Add the head to Olaf's main group
+  this.group.add(this.head);
+}
 }
 
