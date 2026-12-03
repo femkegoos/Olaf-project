@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createSnowTexture } from '../textures/snowTexture.js';
 
 export class SceneManager {
@@ -28,6 +29,19 @@ export class SceneManager {
     );
     this.camera.position.copy(this.cameraOffset);
     this.camera.lookAt(this.cameraTarget);
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.target.copy(this.cameraTarget);
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.08;
+    this.controls.enablePan = false;
+    this.lastSelectedSnowgie = undefined;
+    this.manualCameraControl = false;
+    this.controls.addEventListener('start', () => {
+      this.manualCameraControl = true;
+    });
+    this.renderer.domElement.addEventListener('wheel', () => {
+      this.manualCameraControl = true;
+    }, { passive: true });
 
     this.scene.add(new THREE.AmbientLight(0xffffff, 1.5));
 
@@ -69,6 +83,11 @@ export class SceneManager {
       return;
     }
 
+    if (this.lastSelectedSnowgie !== selectedSnowgie) {
+      this.lastSelectedSnowgie = selectedSnowgie;
+      this.manualCameraControl = false;
+    }
+
     let targetPosition;
     let targetZoom;
     if (selectedSnowgie && selectedSnowgie.group) {
@@ -85,10 +104,14 @@ export class SceneManager {
 
     const smoothing = 1 - Math.exp(-4 * delta);
     this.cameraTarget.lerp(targetPosition, smoothing);
-    this.camera.position.copy(this.cameraTarget).add(this.cameraOffset);
-    this.camera.lookAt(this.cameraTarget);
-    this.camera.zoom = THREE.MathUtils.damp(this.camera.zoom, targetZoom, 4, delta);
-    this.camera.updateProjectionMatrix();
+    const targetOffset = this.cameraTarget.clone().sub(this.controls.target);
+    this.controls.target.add(targetOffset);
+    this.camera.position.add(targetOffset);
+    if (!this.manualCameraControl) {
+      this.camera.zoom = THREE.MathUtils.damp(this.camera.zoom, targetZoom, 4, delta);
+      this.camera.updateProjectionMatrix();
+    }
+    this.controls.update();
   }
 
   getOverviewZoom(snowgies, targetPosition) {
