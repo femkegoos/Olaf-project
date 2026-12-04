@@ -34,6 +34,16 @@ export class SceneManager {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.enablePan = false;
+    this.controls.minZoom = 0.55;
+    this.controls.maxZoom = 8;
+    this.hasOverviewZoomLimit = false;
+    this.controls.maxPolarAngle = Math.acos(
+      THREE.MathUtils.clamp(
+        (20 - 0.75) / this.cameraOffset.length(),
+        -1,
+        1,
+      ),
+    );
     this.lastSelectedSnowgie = undefined;
     this.manualCameraControl = false;
     this.controls.addEventListener('start', () => {
@@ -100,6 +110,11 @@ export class SceneManager {
       targetPosition = bounds.getCenter(new THREE.Vector3());
       targetPosition.y += 0.75;
       targetZoom = this.getOverviewZoom(positionedSnowgies, targetPosition);
+      if (!this.hasOverviewZoomLimit) {
+        this.controls.minZoom = targetZoom;
+        this.hasOverviewZoomLimit = true;
+      }
+      targetZoom = Math.max(targetZoom, this.controls.minZoom);
     }
 
     const smoothing = 1 - Math.exp(-4 * delta);
@@ -112,6 +127,17 @@ export class SceneManager {
       this.camera.updateProjectionMatrix();
     }
     this.controls.update();
+  }
+
+  resetCameraDirection() {
+    const zoom = this.camera.zoom;
+    this.controls.reset();
+    this.controls.target.copy(this.cameraTarget);
+    this.camera.position.copy(this.cameraTarget).add(this.cameraOffset);
+    this.camera.zoom = zoom;
+    this.camera.updateProjectionMatrix();
+    this.controls.update();
+    this.controls.saveState();
   }
 
   getOverviewZoom(snowgies, targetPosition) {

@@ -55,8 +55,10 @@ canvas.addEventListener('pointerdown', (event) => {
       nearestDistance = distance;
     }
   });
+  if (selectedSnowgie) {
+    sceneManager.resetCameraDirection();
+  }
 });
-
 
 window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
@@ -78,6 +80,7 @@ window.addEventListener('keyup', (event) => {
 window.addEventListener('blur', () => {
   pressedKeys.clear();
 });
+
 
 const clock = new THREE.Clock();
 function animate() {
