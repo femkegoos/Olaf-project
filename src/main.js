@@ -81,6 +81,7 @@ window.addEventListener('blur', () => {
   pressedKeys.clear();
 });
 
+
 const clock = new THREE.Clock();
 function animate() {
   const delta = Math.min(clock.getDelta(), 0.05);
