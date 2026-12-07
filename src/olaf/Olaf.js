@@ -30,6 +30,7 @@ export class Olaf {
     this.createEyes();
     this.createEyebrows();
     this.createNose();
+    this.createHair();
     
 
     // Position Olaf on the snow ground
@@ -640,6 +641,109 @@ createEyebrows() {
     [0.17, 3.99],
     [0.26, 3.97],
     [0.34, 3.91],
+  ]);
+}
+
+createHair() {
+  const hairMaterial = new THREE.MeshStandardMaterial({
+    color: 0x493020,
+    roughness: 1,
+  });
+
+  // Position the hair roots on top of Olaf's head
+  const getCrownRoot = (xOffset) => {
+    const radius = 0.65;
+
+    const normalizedX =
+      xOffset / (radius * this.head.scale.x);
+
+    const y =
+      this.head.position.y +
+      radius * this.head.scale.y *
+      Math.sqrt(Math.max(0, 1 - normalizedX ** 2));
+
+    return new THREE.Vector3(
+      this.head.position.x + xOffset,
+      y - 0.015,
+      this.head.position.z
+    );
+  };
+
+  // Create a thin, curved twig with a pointed end
+  const createTwig = (points, thickness = 0.014) => {
+    const curve = new THREE.CatmullRomCurve3(points);
+
+    const geometry = new THREE.TubeGeometry(
+      curve,
+      24,
+      thickness,
+      6,
+      false
+    );
+
+    const twig = new THREE.Mesh(
+      geometry,
+      hairMaterial
+    );
+
+    this.group.add(twig);
+
+    // Add a small pointed tip
+    const tip = curve.getPointAt(1);
+    const direction = curve.getTangentAt(1).normalize();
+    const tipLength = thickness * 3;
+
+    const tipGeometry = new THREE.ConeGeometry(
+      thickness,
+      tipLength,
+      6
+    );
+
+    const pointedTip = new THREE.Mesh(
+      tipGeometry,
+      hairMaterial
+    );
+
+    pointedTip.position.copy(tip).addScaledVector(
+      direction,
+      tipLength / 2
+    );
+
+    pointedTip.quaternion.setFromUnitVectors(
+      new THREE.Vector3(0, 1, 0),
+      direction
+    );
+
+    this.group.add(pointedTip);
+  };
+
+  // Three roots close together on the crown
+  const leftRoot = getCrownRoot(-0.045);
+  const middleRoot = getCrownRoot(0);
+  const rightRoot = getCrownRoot(0.045);
+
+  // Left twig: bends outward to the left
+  createTwig([
+    leftRoot,
+    new THREE.Vector3(-0.10, 4.23, 0.015),
+    new THREE.Vector3(-0.20, 4.34, 0.025),
+    new THREE.Vector3(-0.29, 4.39, 0.025),
+  ]);
+
+  // Middle twig: tallest and slightly curved
+  createTwig([
+    middleRoot,
+    new THREE.Vector3(-0.01, 4.28, 0.015),
+    new THREE.Vector3(0.015, 4.43, 0.02),
+    new THREE.Vector3(0.08, 4.50, 0.015),
+  ]);
+
+  // Right twig: bends outward to the right
+  createTwig([
+    rightRoot,
+    new THREE.Vector3(0.10, 4.23, -0.005),
+    new THREE.Vector3(0.20, 4.34, -0.015),
+    new THREE.Vector3(0.28, 4.40, -0.02),
   ]);
 }
 
