@@ -352,18 +352,28 @@ createButtons() {
 
 createNose() {
   const noseMaterial = new THREE.MeshStandardMaterial({
-    color: 0xff7518,
+    color: 0xf46a14,
     roughness: 0.85,
   });
 
   // Tapered carrot shape
   const noseGeometry = new THREE.CylinderGeometry(
-    0.015, // Narrow tip
-    0.14,  // Wider base
-    0.72,  // Length
-    16,
-    4
+    0.045, // Narrow tip
+    0.135,  // Wider base
+    0.38,  // Length
+    20,
+    6
   );
+
+  const pos = noseGeometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const vz = pos.getZ(i);
+      const bump = 1 + 0.06 * Math.sin(vy * 14 + vx * 10);
+      pos.setXYZ(i, vx * bump, vy, vz * bump);
+    }
+    noseGeometry.computeVertexNormals();
 
   this.nose = new THREE.Mesh(
     noseGeometry,
