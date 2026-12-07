@@ -390,140 +390,81 @@ createNose() {
 }
 
 createEyes() {
-  const whiteMaterial = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: 0.3,
-  });
+    const whiteMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.3,
+    });
 
-  const socketMaterial = new THREE.MeshStandardMaterial({
-    color: 0xaabdc7,
-    roughness: 0.8,
-  });
+    const socketMaterial = new THREE.MeshStandardMaterial({
+      color: 0xb8cdd9,
+      roughness: 0.8,
+    });
 
-  const pupilMaterial = new THREE.MeshStandardMaterial({
-    color: 0x080808,
-    roughness: 0.15,
-  });
+    const pupilMaterial = new THREE.MeshStandardMaterial({
+      color: 0x080808,
+      roughness: 0.15,
+    });
 
-  const highlightMaterial = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
-  });
+    const highlightMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+    });
 
-  this.eyes = [];
+    this.eyes = [];
 
-  const eyePositions = [
-    { x: -0.19, y: 3.66, size: 0.205, pupilX: 0.025 },
-    { x: 0.17, y: 3.63, size: 0.18, pupilX: -0.025 },
-  ];
+    const eyePositions = [
+      { x: -0.135, y: 3.74, size: 0.165, pupilX: 0.012 },
+      { x: 0.135, y: 3.74, size: 0.16, pupilX: -0.012 },
+    ];
 
-  eyePositions.forEach((position) => {
-    const eye = new THREE.Group();
+    eyePositions.forEach((position) => {
+      const eye = new THREE.Group();
 
-    // Blue-grey eye socket
-    const socket = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 32, 32),
-      socketMaterial
-    );
+      const socket = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 32, 32),
+        socketMaterial
+      );
+      socket.scale.set(
+        position.size * 1.1,
+        position.size * 1.15,
+        position.size * 0.42
+      );
+      eye.add(socket);
 
-    socket.scale.set(
-      position.size * 1.16,
-      position.size * 1.22,
-      position.size * 0.52
-    );
+      const eyeball = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 32, 32),
+        whiteMaterial
+      );
+      eyeball.position.z = 0.03;
+      eyeball.scale.set(
+        position.size * 0.9,
+        position.size * 1.04,
+        position.size * 0.65
+      );
+      eye.add(eyeball);
 
-    eye.add(socket);
+      const pupil = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 32, 32),
+        pupilMaterial
+      );
+      pupil.position.set(position.pupilX, 0.01, 0.125);
+      pupil.scale.set(0.068, 0.082, 0.04);
+      eye.add(pupil);
 
-    // Large white eyeball
-    const eyeball = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 32, 32),
-      whiteMaterial
-    );
+      const highlight = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 16, 16),
+        highlightMaterial
+      );
+      highlight.position.set(position.pupilX - 0.018, 0.042, 0.155);
+      highlight.scale.set(0.018, 0.018, 0.012);
+      eye.add(highlight);
 
-    eyeball.position.z = 0.035;
+      const surfaceZ = this.getHeadSurface(position.x, position.y);
+      eye.position.set(position.x, position.y, surfaceZ - 0.035);
 
-    eyeball.scale.set(
-      position.size * 0.88,
-      position.size,
-      position.size * 0.68
-    );
-
-    eye.add(eyeball);
-
-    // Large black pupil
-    const pupil = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 32, 32),
-      pupilMaterial
-    );
-
-    pupil.position.set(
-      position.pupilX,
-      0.01,
-      0.145
-    );
-
-    pupil.scale.set(0.085, 0.095, 0.045);
-
-    eye.add(pupil);
-
-    // Small reflection in the pupil
-    const highlight = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 16, 16),
-      highlightMaterial
-    );
-
-    highlight.position.set(
-      position.pupilX - 0.025,
-      0.045,
-      0.181
-    );
-
-    highlight.scale.set(0.018, 0.018, 0.012);
-
-    eye.add(highlight);
-
-    // Calculate the actual front surface of Olaf's shaped head
-    const headRadius = 0.65;
-
-    const normalizedY =
-      (position.y - this.head.position.y) /
-      (headRadius * this.head.scale.y);
-
-    const cheekShape =
-      1 + 0.25 * Math.exp(-Math.pow(
-        (normalizedY - 0.05) / 0.5,
-        2
-      ));
-
-    const topShape =
-      1 - 0.05 * Math.max(0, normalizedY);
-
-    const bottomShape =
-      1 - 0.35 * Math.max(0, -normalizedY);
-
-    const width = cheekShape * topShape * bottomShape;
-
-    const normalizedX =
-      (position.x - this.head.position.x) /
-      (headRadius * this.head.scale.x * width);
-
-    const surfaceZ =
-      this.head.position.z +
-      headRadius * this.head.scale.z * width *
-      Math.sqrt(Math.max(
-        0,
-        1 - normalizedX ** 2 - normalizedY ** 2
-      ));
-
-    eye.position.set(
-      position.x,
-      position.y,
-      surfaceZ - 0.045
-    );
-
-    this.group.add(eye);
-    this.eyes.push(eye);
-  });
-}
+      this.group.add(eye);
+      this.eyes.push(eye);
+    });
+  }
 
   // Get the front surface of Olaf's head
   getHeadSurface(x, y) {
