@@ -686,109 +686,75 @@ createHair() {
 }
 
 createMouth() {
-  const mouthMaterial = new THREE.MeshBasicMaterial({
-    color: 0x142b3b,
-    side: THREE.DoubleSide,
-  });
+    const mouthMaterial = new THREE.MeshBasicMaterial({
+      color: 0x1e2f3d,
+      side: THREE.DoubleSide,
+    });
 
-  // Create Olaf's wide, open smile
-  const mouthShape = new THREE.Shape();
+    // Wide, happy open smile
+    const mouthShape = new THREE.Shape();
 
-  mouthShape.moveTo(-0.32, 3.30);
+    mouthShape.moveTo(-0.34, 3.44);
 
-  // Upper edge of the mouth
-  mouthShape.quadraticCurveTo(
-    -0.16, 3.39,
-    0, 3.36
-  );
+    // Upper lip curve
+    mouthShape.quadraticCurveTo(-0.16, 3.47, 0, 3.46);
+    mouthShape.quadraticCurveTo(0.16, 3.47, 0.34, 3.44);
 
-  mouthShape.quadraticCurveTo(
-    0.18, 3.39,
-    0.32, 3.30
-  );
+    // Right cheek corner
+    mouthShape.quadraticCurveTo(0.41, 3.31, 0.32, 3.16);
 
-  // Right side
-  mouthShape.quadraticCurveTo(
-    0.38, 3.22,
-    0.34, 3.11
-  );
+    // Rounded bottom curve
+    mouthShape.quadraticCurveTo(0.18, 3.01, 0, 3.01);
+    mouthShape.quadraticCurveTo(-0.18, 3.01, -0.32, 3.16);
 
-  // Rounded bottom
-  mouthShape.quadraticCurveTo(
-    0.25, 2.94,
-    0.08, 2.88
-  );
+    // Left cheek corner
+    mouthShape.quadraticCurveTo(-0.41, 3.31, -0.34, 3.44);
 
-  mouthShape.quadraticCurveTo(
-    -0.10, 2.86,
-    -0.24, 2.97
-  );
+    const geometry = new THREE.ShapeGeometry(mouthShape, 36);
+    const positions = geometry.attributes.position;
 
-  // Left side
-  mouthShape.quadraticCurveTo(
-    -0.37, 3.10,
-    -0.32, 3.30
-  );
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      const y = positions.getY(i);
+      const surfaceZ = this.getHeadSurface(x, y);
+      positions.setZ(i, surfaceZ + 0.035);
+    }
 
-  const geometry = new THREE.ShapeGeometry(
-    mouthShape,
-    32
-  );
+    geometry.computeVertexNormals();
 
-  // Project the mouth onto the curved surface of Olaf's head
-  const positions = geometry.attributes.position;
+    this.mouth = new THREE.Mesh(geometry, mouthMaterial);
+    this.mouth.renderOrder = 2;
+    this.group.add(this.mouth);
 
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i);
-    const y = positions.getY(i);
+    // New: Olaf's signature single front tooth
+    const toothMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.4,
+      side: THREE.DoubleSide,
+    });
 
-    const radius = 0.65;
+    const toothShape = new THREE.Shape();
+    toothShape.moveTo(-0.085, 3.455);
+    toothShape.lineTo(0.085, 3.455);
+    toothShape.quadraticCurveTo(0.09, 3.36, 0.075, 3.345);
+    toothShape.quadraticCurveTo(0, 3.335, -0.075, 3.345);
+    toothShape.quadraticCurveTo(-0.09, 3.36, -0.085, 3.455);
 
-    const normalizedY =
-      (y - this.head.position.y) /
-      (radius * this.head.scale.y);
+    const toothGeometry = new THREE.ShapeGeometry(toothShape, 16);
+    const toothPos = toothGeometry.attributes.position;
 
-    const cheekShape =
-      1 + 0.25 * Math.exp(
-        -Math.pow((normalizedY - 0.05) / 0.5, 2)
-      );
+    for (let i = 0; i < toothPos.count; i++) {
+      const x = toothPos.getX(i);
+      const y = toothPos.getY(i);
+      const surfaceZ = this.getHeadSurface(x, y);
+      toothPos.setZ(i, surfaceZ + 0.042);
+    }
 
-    const topShape =
-      1 - 0.05 * Math.max(0, normalizedY);
+    toothGeometry.computeVertexNormals();
 
-    const bottomShape =
-      1 - 0.35 * Math.max(0, -normalizedY);
-
-    const width =
-      cheekShape * topShape * bottomShape;
-
-    const normalizedX =
-      (x - this.head.position.x) /
-      (radius * this.head.scale.x * width);
-
-    const surfaceZ =
-      this.head.position.z +
-      radius * this.head.scale.z * width *
-      Math.sqrt(Math.max(
-        0,
-        1 - normalizedX ** 2 - normalizedY ** 2
-      ));
-
-    positions.setZ(i, surfaceZ + 0.035);
+    this.tooth = new THREE.Mesh(toothGeometry, toothMaterial);
+    this.tooth.renderOrder = 3;
+    this.group.add(this.tooth);
   }
-
-  geometry.computeVertexNormals();
-
-  this.mouth = new THREE.Mesh(
-    geometry,
-    mouthMaterial
-  );
-
-  this.mouth.renderOrder = 2;
-
-  this.group.add(this.mouth);
-}
-
-
 }
 
