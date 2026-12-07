@@ -22,11 +22,15 @@ export class Olaf {
     this.createFeet();
     this.createLowerBody();
     this.createUpperBody();
-    this.createHead();
     this.createLeftArm();
     this.createRightArm();
     this.createButtons();
+   
+    this.createHead();
+    this.createEyes();
+    this.createEyebrows();
     this.createNose();
+    
 
     // Position Olaf on the snow ground
     this.group.position.set(0, this.groundY, 0);
@@ -376,6 +380,269 @@ createNose() {
 
   this.group.add(this.nose);
 }
+
+createEyes() {
+  const whiteMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.3,
+  });
+
+  const socketMaterial = new THREE.MeshStandardMaterial({
+    color: 0xaabdc7,
+    roughness: 0.8,
+  });
+
+  const pupilMaterial = new THREE.MeshStandardMaterial({
+    color: 0x080808,
+    roughness: 0.15,
+  });
+
+  const highlightMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+  });
+
+  this.eyes = [];
+
+  const eyePositions = [
+    { x: -0.19, y: 3.66, size: 0.205, pupilX: 0.025 },
+    { x: 0.17, y: 3.63, size: 0.18, pupilX: -0.025 },
+  ];
+
+  eyePositions.forEach((position) => {
+    const eye = new THREE.Group();
+
+    // Blue-grey eye socket
+    const socket = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 32, 32),
+      socketMaterial
+    );
+
+    socket.scale.set(
+      position.size * 1.16,
+      position.size * 1.22,
+      position.size * 0.52
+    );
+
+    eye.add(socket);
+
+    // Large white eyeball
+    const eyeball = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 32, 32),
+      whiteMaterial
+    );
+
+    eyeball.position.z = 0.035;
+
+    eyeball.scale.set(
+      position.size * 0.88,
+      position.size,
+      position.size * 0.68
+    );
+
+    eye.add(eyeball);
+
+    // Large black pupil
+    const pupil = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 32, 32),
+      pupilMaterial
+    );
+
+    pupil.position.set(
+      position.pupilX,
+      0.01,
+      0.145
+    );
+
+    pupil.scale.set(0.085, 0.095, 0.045);
+
+    eye.add(pupil);
+
+    // Small reflection in the pupil
+    const highlight = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 16, 16),
+      highlightMaterial
+    );
+
+    highlight.position.set(
+      position.pupilX - 0.025,
+      0.045,
+      0.181
+    );
+
+    highlight.scale.set(0.018, 0.018, 0.012);
+
+    eye.add(highlight);
+
+    // Calculate the actual front surface of Olaf's shaped head
+    const headRadius = 0.65;
+
+    const normalizedY =
+      (position.y - this.head.position.y) /
+      (headRadius * this.head.scale.y);
+
+    const cheekShape =
+      1 + 0.25 * Math.exp(-Math.pow(
+        (normalizedY - 0.05) / 0.5,
+        2
+      ));
+
+    const topShape =
+      1 - 0.05 * Math.max(0, normalizedY);
+
+    const bottomShape =
+      1 - 0.35 * Math.max(0, -normalizedY);
+
+    const width = cheekShape * topShape * bottomShape;
+
+    const normalizedX =
+      (position.x - this.head.position.x) /
+      (headRadius * this.head.scale.x * width);
+
+    const surfaceZ =
+      this.head.position.z +
+      headRadius * this.head.scale.z * width *
+      Math.sqrt(Math.max(
+        0,
+        1 - normalizedX ** 2 - normalizedY ** 2
+      ));
+
+    eye.position.set(
+      position.x,
+      position.y,
+      surfaceZ - 0.045
+    );
+
+    this.group.add(eye);
+    this.eyes.push(eye);
+  });
+}
+
+createEyebrows() {
+  const eyebrowMaterial = new THREE.MeshStandardMaterial({
+    color: 0x382519,
+    roughness: 1,
+    side: THREE.DoubleSide,
+  });
+
+  // Get the front surface of Olaf's head
+  const getHeadSurface = (x, y) => {
+    const radius = 0.65;
+
+    const normalizedY =
+      (y - this.head.position.y) /
+      (radius * this.head.scale.y);
+
+    const cheekShape =
+      1 + 0.25 * Math.exp(
+        -Math.pow((normalizedY - 0.05) / 0.5, 2)
+      );
+
+    const topShape =
+      1 - 0.05 * Math.max(0, normalizedY);
+
+    const bottomShape =
+      1 - 0.35 * Math.max(0, -normalizedY);
+
+    const width = cheekShape * topShape * bottomShape;
+
+    const normalizedX =
+      (x - this.head.position.x) /
+      (radius * this.head.scale.x * width);
+
+    return this.head.position.z +
+      radius * this.head.scale.z * width *
+      Math.sqrt(Math.max(
+        0,
+        1 - normalizedX ** 2 - normalizedY ** 2
+      ));
+  };
+
+  const createEyebrow = (points) => {
+    const curve = new THREE.CatmullRomCurve3(
+      points.map(([x, y]) =>
+        new THREE.Vector3(x, y, 0)
+      )
+    );
+
+    const vertices = [];
+    const indices = [];
+    const segments = 24;
+    const maxWidth = 0.038;
+
+    for (let i = 0; i <= segments; i++) {
+      const t = i / segments;
+      const point = curve.getPointAt(t);
+      const tangent = curve.getTangentAt(t).normalize();
+
+      // Direction across the eyebrow
+      const perpendicular = new THREE.Vector3(
+        -tangent.y,
+        tangent.x,
+        0
+      ).normalize();
+
+      // Taper both ends, keeping the middle thicker
+      const taper = Math.pow(
+        Math.sin(Math.PI * t),
+        0.65
+      );
+
+      const width = maxWidth * taper;
+
+      for (const side of [-1, 1]) {
+        const x = point.x + perpendicular.x * width * side;
+        const y = point.y + perpendicular.y * width * side;
+        const z = getHeadSurface(x, y) + 0.045;
+
+        vertices.push(x, y, z);
+      }
+
+      if (i < segments) {
+        const a = i * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+
+        indices.push(a, b, c);
+        indices.push(b, d, c);
+      }
+    }
+
+    const geometry = new THREE.BufferGeometry();
+
+    geometry.setAttribute(
+      'position',
+      new THREE.Float32BufferAttribute(vertices, 3)
+    );
+
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+
+    const eyebrow = new THREE.Mesh(
+      geometry,
+      eyebrowMaterial
+    );
+
+    this.group.add(eyebrow);
+  };
+
+  // Olaf's left eyebrow
+  createEyebrow([
+    [-0.34, 3.91],
+    [-0.26, 3.97],
+    [-0.17, 3.99],
+    [-0.09, 3.95],
+  ]);
+
+  // Olaf's right eyebrow
+  createEyebrow([
+    [0.09, 3.95],
+    [0.17, 3.99],
+    [0.26, 3.97],
+    [0.34, 3.91],
+  ]);
+}
+
 
 }
 
