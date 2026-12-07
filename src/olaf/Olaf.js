@@ -358,9 +358,9 @@ createNose() {
 
   // Tapered carrot shape
   const noseGeometry = new THREE.CylinderGeometry(
-    0.045, // Narrow tip
-    0.135,  // Wider base
-    0.38,  // Length
+    0.032, // Narrow tip
+    0.125,  // Wider base
+    0.44,  // Length
     20,
     6
   );
@@ -370,7 +370,7 @@ createNose() {
       const vx = pos.getX(i);
       const vy = pos.getY(i);
       const vz = pos.getZ(i);
-      const bump = 1 + 0.06 * Math.sin(vy * 14 + vx * 10);
+      const bump = 1 + 0.05 * Math.sin(vy * 14 + vx * 10);
       pos.setXYZ(i, vx * bump, vy, vz * bump);
     }
     noseGeometry.computeVertexNormals();
@@ -381,10 +381,10 @@ createNose() {
   );
 
   // Point the carrot forward
-  this.nose.rotation.x = Math.PI / 2;
+  this.nose.rotation.x = Math.PI / 2 - 0.18;
 
   // Position it on the front of Olaf's head
-  this.nose.position.set(0, 3.42, 0.94);
+  this.nose.position.set(0, 3.60, 0.82);
 
   this.group.add(this.nose);
 }
