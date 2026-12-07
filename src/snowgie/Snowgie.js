@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
-import { Footprints } from './Footprints.js';
+import { FOOTSTEP_INTERVAL, Footprints } from './Footprints.js';
 import { createWanderTarget, getWanderRestBreakDuration } from './Wander.js';
 
 let snowgieModelPromise = null;
@@ -43,15 +43,14 @@ export class Snowgie {
     this.pelvisRestPosition = null;
     this.leftFootRestPosition = null;
     this.rightFootRestPosition = null;
-    this.leftFootOffset = null;
-    this.rightFootOffset = null;
     this.leftFootRestRotation = 0;
     this.rightFootRestRotation = 0;
     this.isResting = false;
     this.sitsDuringRest = false;
     this.sitProgress = 0;
     this.movementTime = 0;
-    this.movementSpeed = 4;
+    this.movementSpeed = 2;
+    this.controlledMovementSpeed = 6;
     this.currentSpeed = 0;
     this.restTimeRemaining = 0;
     this.moveDirection = new THREE.Vector3();
@@ -105,8 +104,6 @@ export class Snowgie {
     this.pelvisRestPosition = this.pelvis ? this.pelvis.position.clone() : null;
     this.leftFootRestPosition = this.leftFoot ? this.leftFoot.position.clone() : null;
     this.rightFootRestPosition = this.rightFoot ? this.rightFoot.position.clone() : null;
-    this.leftFootOffset = this.getFootOffset(this.leftFoot);
-    this.rightFootOffset = this.getFootOffset(this.rightFoot);
     if (this.leftFoot) {
       this.leftFootRestRotation = this.leftFoot.rotation.x;
     } else {
@@ -123,15 +120,6 @@ export class Snowgie {
       this.mixer = new THREE.AnimationMixer(model);
       gltf.animations.forEach((clip) => this.mixer.clipAction(clip).play());
     }
-  }
-
-  getFootOffset(foot) {
-    if (!foot) {
-      return null;
-    }
-
-    this.group.updateMatrixWorld(true);
-    return this.group.worldToLocal(foot.getWorldPosition(new THREE.Vector3()));
   }
 
   chooseWanderTarget() {
@@ -160,9 +148,13 @@ export class Snowgie {
     this.neighbors = snowgies.filter((snowgie) => snowgie !== this);
   }
 
-  update(delta) {
+  update(delta, controlDirection = null) {
     if (!this.group) {
       return null;
+    }
+
+    if (controlDirection) {
+      return this.updateControlled(delta, controlDirection);
     }
 
     if (this.isResting) {
@@ -240,23 +232,75 @@ export class Snowgie {
       delta,
     );
     const isMoving = this.currentSpeed > 0.35;
-    this.footprints.update(
-      delta,
-      isMoving,
-      this.group,
-      this.leftFootOffset,
-      this.rightFootOffset,
-    );
     this.group.position.addScaledVector(
       this.moveDirection,
       Math.min(this.currentSpeed * delta, distanceToTarget),
     );
-    this.movementTime += delta;
+    this.movementTime += isMoving
+      ? delta * this.currentSpeed / this.movementSpeed
+      : 0;
 
     this.animateFeet(isMoving, delta);
     if (this.mixer) {
       this.mixer.update(delta);
     }
+    this.footprints.update(
+      delta,
+      isMoving,
+      this.group,
+      this.leftFoot,
+      this.rightFoot,
+      this.movementTime,
+      this.currentSpeed / this.movementSpeed,
+    );
+
+    return this.group.position;
+  }
+
+  updateControlled(delta, direction) {
+    this.isResting = false;
+    this.sitsDuringRest = false;
+    this.restTimeRemaining = 0;
+    this.sitProgress = 0;
+    this.applySittingPose();
+
+    this.moveDirection.copy(direction);
+    const isMoving = this.moveDirection.lengthSq() > 0;
+    if (isMoving) {
+      this.moveDirection.normalize();
+      const targetRotation = Math.atan2(this.moveDirection.x, this.moveDirection.z);
+      const rotationDelta = Math.atan2(
+        Math.sin(targetRotation - this.group.rotation.y),
+        Math.cos(targetRotation - this.group.rotation.y),
+      );
+      this.group.rotation.y += rotationDelta * (1 - Math.exp(-5 * delta));
+      this.moveDirection.set(
+        Math.sin(this.group.rotation.y),
+        0,
+        Math.cos(this.group.rotation.y),
+      );
+    }
+
+    const targetSpeed = isMoving ? this.controlledMovementSpeed : 0;
+    this.currentSpeed = THREE.MathUtils.damp(this.currentSpeed, targetSpeed, 4, delta);
+    const isWalking = isMoving && this.currentSpeed > 0.35;
+    this.group.position.addScaledVector(this.moveDirection, this.currentSpeed * delta);
+    this.movementTime += isWalking
+      ? delta * this.currentSpeed / this.movementSpeed
+      : 0;
+    this.animateFeet(isWalking, delta);
+    if (this.mixer) {
+      this.mixer.update(delta);
+    }
+    this.footprints.update(
+      delta,
+      isWalking,
+      this.group,
+      this.leftFoot,
+      this.rightFoot,
+      this.movementTime,
+      this.currentSpeed / this.movementSpeed,
+    );
 
     return this.group.position;
   }
@@ -270,17 +314,18 @@ export class Snowgie {
       delta,
     );
     this.applySittingPose();
-    this.footprints.update(
-      delta,
-      false,
-      this.group,
-      this.leftFootOffset,
-      this.rightFootOffset,
-    );
     this.animateFeet(false, delta);
     if (this.mixer) {
       this.mixer.update(delta);
     }
+    this.footprints.update(
+      delta,
+      false,
+      this.group,
+      this.leftFoot,
+      this.rightFoot,
+      this.movementTime,
+    );
 
     return this.group.position;
   }
@@ -310,7 +355,7 @@ export class Snowgie {
   }
 
   animateFeet(isMoving, delta) {
-    const footSwing = Math.sin(this.movementTime * 10) * 0.55;
+    const footSwing = Math.sin(this.movementTime * Math.PI / FOOTSTEP_INTERVAL) * 0.55;
     const sittingFootRotation = -0.9 * this.sitProgress;
 
     if (this.leftFoot) {
