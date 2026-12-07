@@ -80,6 +80,13 @@ export class Snowgie {
 
   addModel(gltf) {
     const model = cloneSkinnedModel(gltf.scene);
+    // Enable shadows on all Snowgie model meshes
+    // Enable shadows for every part of every Snowgie
+    model.traverse((object) => {
+      if (object.isMesh) {
+        object.castShadow = true;
+      }
+    });
     const bounds = new THREE.Box3().setFromObject(model);
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
