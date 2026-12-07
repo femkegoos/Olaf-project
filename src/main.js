@@ -3,11 +3,16 @@ import { SceneManager } from './scene/SceneManager.js';
 import { Snowgie } from './snowgie/Snowgie.js';
 import { createSnowgiePopulation } from './snowgie/SnowgiePopulation.js';
 import { Olaf } from './olaf/Olaf.js';
+import { Arendelle } from './arendelle/Arendelle.js';
 import './style.css';
 
 const canvas = document.querySelector('#scene');
 const sceneManager = new SceneManager(canvas);
-// Create Olaf in the existing scene
+// Create Arendelle in the existing scene
+const arendelle = new Arendelle(
+  sceneManager.scene,
+  sceneManager.ground.position.y,
+);
 const olaf = new Olaf(
   sceneManager.scene,
   sceneManager.ground.position.y,
