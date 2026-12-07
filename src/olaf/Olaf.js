@@ -134,17 +134,13 @@ createHead() {
 
     // Wider cheeks and a narrower top and bottom
     const cheekShape =
-         1 + 0.25 * Math.exp(-Math.pow((normalizedY - 0.05) / 0.5, 2));
+         1 + 0.25 * Math.exp(-Math.pow((normalizedY + 0.12) / 0.45, 2));
 
-    const topShape = 1 - 0.05 * Math.max(0, normalizedY);
-    const bottomShape = 1 - 0.35 * Math.max(0, -normalizedY);
+    const topShape = 1 - 0.18 * Math.max(0, normalizedY);
+    const bottomShape = 1 - 0.2 * Math.max(0, -normalizedY);
 
     const width = cheekShape * topShape * bottomShape;
-
-    // Flatten the back of Olaf's head
-    const flattenedZ = z < 0
-    ? z * 0.15
-    : z;
+    const flattenedZ = z < 0 ? z * 0.45 : z;
 
     position.setXYZ(
     i,
@@ -162,10 +158,10 @@ createHead() {
   );
 
   // Give Olaf's head its elongated proportions
-  this.head.scale.set(1.00, 1.2, 0.9);
+  this.head.scale.set(0.95, 1.24, 0.92);
 
   // Position the head above the upper body
-  this.head.position.set(0, 3.35, 0);
+  this.head.position.set(0, 3.38, 0);
 
   // Add the head to Olaf's main group
   this.group.add(this.head);
