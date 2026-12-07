@@ -9,9 +9,13 @@ export class SceneManager {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
 
     this.scene = new THREE.Scene();
-    const fogColor = new THREE.Color('#dceefa');
-    this.scene.background = fogColor;
-    this.scene.fog = new THREE.Fog(fogColor, 100, 200);
+    this.environmentColors = {
+      light: new THREE.Color('#dceefa'),
+      midnight: new THREE.Color('#191970'),
+    };
+    this.environmentColor = this.environmentColors.light.clone();
+    this.scene.background = this.environmentColor;
+    this.scene.fog = new THREE.Fog(this.environmentColor, 100, 200);
 
     this.cameraViewSize = 45;
     this.cameraTarget = new THREE.Vector3();
@@ -36,7 +40,6 @@ export class SceneManager {
     this.controls.enablePan = false;
     this.controls.minZoom = 0.55;
     this.controls.maxZoom = 8;
-    this.hasOverviewZoomLimit = false;
     this.controls.maxPolarAngle = Math.acos(
       THREE.MathUtils.clamp(
         (20 - 0.75) / this.cameraOffset.length(),
@@ -44,16 +47,9 @@ export class SceneManager {
         1,
       ),
     );
-    this.lastSelectedSnowgie = undefined;
-    this.manualCameraControl = false;
-    this.controls.addEventListener('start', () => {
-      this.manualCameraControl = true;
-    });
-    this.renderer.domElement.addEventListener('wheel', () => {
-      this.manualCameraControl = true;
-    }, { passive: true });
 
-    this.scene.add(new THREE.AmbientLight(0xffffff, 1.5));
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 1.5);
+    this.scene.add(this.ambientLight);
 
     const light = new THREE.DirectionalLight(0xffffff, 3);
     light.position.set(3, 4, 5);
@@ -75,6 +71,23 @@ export class SceneManager {
     window.addEventListener('resize', this.handleResize);
   }
 
+  setEnvironmentDarkness(darkness) {
+    const amount = THREE.MathUtils.clamp(darkness, 0, 1);
+    this.environmentColor
+      .copy(this.environmentColors.light)
+      .lerp(this.environmentColors.midnight, amount);
+    this.scene.fog.color.copy(this.environmentColor);
+    this.ambientLight.color
+      .set(0xffffff)
+      .lerp(this.environmentColors.midnight, amount);
+  }
+
+  setCameraRotationSpeed(speed) {
+    const rotationSpeed = THREE.MathUtils.clamp(speed, 0, 5);
+    this.controls.autoRotateSpeed = rotationSpeed;
+    this.controls.autoRotate = rotationSpeed > 0;
+  }
+
   handleResize() {
     const aspect = window.innerWidth / window.innerHeight;
     const viewHeight = this.cameraViewSize * Math.max(1, 1 / aspect);
@@ -87,80 +100,8 @@ export class SceneManager {
     this.renderer.setSize(window.innerWidth, window.innerHeight);
   }
 
-  updateCamera(delta, snowgies, selectedSnowgie) {
-    const positionedSnowgies = snowgies.filter((snowgie) => snowgie.group);
-    if (positionedSnowgies.length === 0) {
-      return;
-    }
-
-    if (this.lastSelectedSnowgie !== selectedSnowgie) {
-      this.lastSelectedSnowgie = selectedSnowgie;
-      this.manualCameraControl = false;
-    }
-
-    let targetPosition;
-    let targetZoom;
-    if (selectedSnowgie && selectedSnowgie.group) {
-      targetPosition = selectedSnowgie.group.position.clone();
-      targetPosition.y += 0.75;
-      targetZoom = 3;
-    } else {
-      const bounds = new THREE.Box3();
-      positionedSnowgies.forEach((snowgie) => bounds.expandByPoint(snowgie.group.position));
-      targetPosition = bounds.getCenter(new THREE.Vector3());
-      targetPosition.y += 0.75;
-      targetZoom = this.getOverviewZoom(positionedSnowgies, targetPosition);
-      if (!this.hasOverviewZoomLimit) {
-        this.controls.minZoom = targetZoom;
-        this.hasOverviewZoomLimit = true;
-      }
-      targetZoom = Math.max(targetZoom, this.controls.minZoom);
-    }
-
-    const smoothing = 1 - Math.exp(-4 * delta);
-    this.cameraTarget.lerp(targetPosition, smoothing);
-    const targetOffset = this.cameraTarget.clone().sub(this.controls.target);
-    this.controls.target.add(targetOffset);
-    this.camera.position.add(targetOffset);
-    if (!this.manualCameraControl) {
-      this.camera.zoom = THREE.MathUtils.damp(this.camera.zoom, targetZoom, 4, delta);
-      this.camera.updateProjectionMatrix();
-    }
-    this.controls.update();
-  }
-
-  resetCameraDirection() {
-    const zoom = this.camera.zoom;
-    this.controls.reset();
-    this.controls.target.copy(this.cameraTarget);
-    this.camera.position.copy(this.cameraTarget).add(this.cameraOffset);
-    this.camera.zoom = zoom;
-    this.camera.updateProjectionMatrix();
-    this.controls.update();
-    this.controls.saveState();
-  }
-
-  getOverviewZoom(snowgies, targetPosition) {
-    const inverseCameraRotation = this.camera.quaternion.clone().invert();
-    let maxScreenX = 0;
-    let maxScreenY = 0;
-
-    snowgies.forEach((snowgie) => {
-      const localPosition = snowgie.group.position
-        .clone()
-        .sub(targetPosition)
-        .applyQuaternion(inverseCameraRotation);
-      maxScreenX = Math.max(maxScreenX, Math.abs(localPosition.x));
-      maxScreenY = Math.max(maxScreenY, Math.abs(localPosition.y));
-    });
-
-    const aspect = window.innerWidth / window.innerHeight;
-    const requiredViewSize = Math.max(
-      (maxScreenX * 2.5) / Math.max(1, aspect),
-      (maxScreenY * 2.5) / Math.max(1, 1 / aspect),
-      this.cameraViewSize,
-    );
-    return Math.max(0.55, Math.min(1, this.cameraViewSize / requiredViewSize));
+  updateCamera(delta) {
+    this.controls.update(delta);
   }
 
   render() {

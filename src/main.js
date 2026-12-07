@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GUI } from 'dat.gui';
+import 'dat.gui/build/dat.gui.css';
 import { SceneManager } from './scene/SceneManager.js';
 import { Snowgie } from './snowgie/Snowgie.js';
 import { createSnowgiePopulation } from './snowgie/SnowgiePopulation.js';
@@ -7,6 +9,16 @@ import './style.css';
 
 const canvas = document.querySelector('#scene');
 const sceneManager = new SceneManager(canvas);
+const environmentSettings = { darkness: 0 };
+const gui = new GUI();
+gui.add(environmentSettings, 'darkness', 0, 1, 0.01)
+  .name('Donkerte')
+  .onChange((darkness) => sceneManager.setEnvironmentDarkness(darkness));
+const cameraSettings = { rotationSpeed: 0 };
+gui.add(cameraSettings, 'rotationSpeed', 0, 5, 0.1)
+  .name('Camerasnelheid')
+  .onChange((speed) => sceneManager.setCameraRotationSpeed(speed));
+
 // Create Olaf in the existing scene
 const olaf = new Olaf(
   sceneManager.scene,
@@ -24,6 +36,15 @@ const snowgies = [
   ),
 ];
 snowgies.forEach((snowgie) => snowgie.setNeighbors(snowgies));
+const movementSettings = { speed: snowgies[0].movementSpeed };
+gui.add(movementSettings, 'speed', 0, 5, 0.1)
+  .name('Wandelsnelheid')
+  .onChange((speed) => {
+    snowgies.forEach((snowgie) => {
+      snowgie.movementSpeed = speed;
+    });
+  });
+
 const pointer = new THREE.Vector2();
 const pressedKeys = new Set();
 const movementInput = new THREE.Vector3();
@@ -61,9 +82,6 @@ canvas.addEventListener('pointerdown', (event) => {
       nearestDistance = distance;
     }
   });
-  if (selectedSnowgie) {
-    sceneManager.resetCameraDirection();
-  }
 });
 
 window.addEventListener('keydown', (event) => {
@@ -99,7 +117,7 @@ function animate() {
   snowgies.forEach((snowgie) => {
     snowgie.update(delta, snowgie === selectedSnowgie ? movementInput : null);
   });
-  sceneManager.updateCamera(delta, snowgies, selectedSnowgie);
+  sceneManager.updateCamera(delta);
   sceneManager.render();
 }
 
