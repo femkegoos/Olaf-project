@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinnedModel } from 'three/addons/utils/SkeletonUtils.js';
 import { FOOTSTEP_INTERVAL, Footprints } from './Footprints.js';
-import { createWanderTarget, getWanderRestBreakDuration } from './Wander.js';
+import {clampToWanderArea, createWanderTarget, getWanderRestBreakDuration } from './Wander.js';
 
 let snowgieModelPromise = null;
 
@@ -232,10 +232,15 @@ export class Snowgie {
       delta,
     );
     const isMoving = this.currentSpeed > 0.35;
+
     this.group.position.addScaledVector(
       this.moveDirection,
       Math.min(this.currentSpeed * delta, distanceToTarget),
     );
+
+    // Keep the Snowgie inside the snowy area
+    clampToWanderArea(this.group.position);
+
     this.movementTime += isMoving
       ? delta * this.currentSpeed / this.movementSpeed
       : 0;
@@ -282,9 +287,24 @@ export class Snowgie {
     }
 
     const targetSpeed = isMoving ? this.controlledMovementSpeed : 0;
-    this.currentSpeed = THREE.MathUtils.damp(this.currentSpeed, targetSpeed, 4, delta);
+
+    this.currentSpeed = THREE.MathUtils.damp(
+      this.currentSpeed,
+      targetSpeed,
+      4,
+      delta,
+    );
+
     const isWalking = isMoving && this.currentSpeed > 0.35;
-    this.group.position.addScaledVector(this.moveDirection, this.currentSpeed * delta);
+
+    this.group.position.addScaledVector(
+      this.moveDirection,
+      this.currentSpeed * delta,
+    );
+
+    // Keep the controlled Snowgie inside the snowy area
+    clampToWanderArea(this.group.position);
+
     this.movementTime += isWalking
       ? delta * this.currentSpeed / this.movementSpeed
       : 0;

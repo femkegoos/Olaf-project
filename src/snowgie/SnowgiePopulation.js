@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Snowgie } from './Snowgie.js';
-import { groundPositionFromScreenPoint } from './Wander.js';
+import { clampToWanderArea, groundPositionFromScreenPoint } from './Wander.js';
 
 export function createSnowgiePopulation(scene, groundY, camera, count = 35) {
   camera.updateMatrixWorld(true);
@@ -13,10 +13,12 @@ export function createSnowgiePopulation(scene, groundY, camera, count = 35) {
     let isTooClose;
 
     do {
-      position = groundPositionFromScreenPoint(
+      position = clampToWanderArea
+      (groundPositionFromScreenPoint(
         camera,
         THREE.MathUtils.randFloatSpread(1.64),
         THREE.MathUtils.randFloatSpread(1.64),
+      )
       );
       isTooClose = positions.some(
         (existingPosition) => position.distanceToSquared(existingPosition) < minimumSpacingSquared,
