@@ -1,2 +1,8 @@
-# start project
-put in terminal: 'run dev npm'
+# Start the project
+
+From the project directory, run:
+
+```sh
+npm install
+npm run dev
+```
