@@ -26,6 +26,7 @@ export class Olaf {
     this.createLeftArm();
     this.createRightArm();
     this.createButtons();
+    this.createNose();
 
     // Position Olaf on the snow ground
     this.group.position.set(0, this.groundY, 0);
@@ -345,6 +346,35 @@ createButtons() {
   // Two larger coal buttons on Olaf's lower snowball
   createButton(this.lowerBody, 0.85, -0.02, 1.35, 0.17);
   createButton(this.lowerBody, 0.85, 0.02, 0.68, 0.16);
+}
+
+createNose() {
+  const noseMaterial = new THREE.MeshStandardMaterial({
+    color: 0xff7518,
+    roughness: 0.85,
+  });
+
+  // Tapered carrot shape
+  const noseGeometry = new THREE.CylinderGeometry(
+    0.015, // Narrow tip
+    0.14,  // Wider base
+    0.72,  // Length
+    16,
+    4
+  );
+
+  this.nose = new THREE.Mesh(
+    noseGeometry,
+    noseMaterial
+  );
+
+  // Point the carrot forward
+  this.nose.rotation.x = Math.PI / 2;
+
+  // Position it on the front of Olaf's head
+  this.nose.position.set(0, 3.42, 0.94);
+
+  this.group.add(this.nose);
 }
 
 }
