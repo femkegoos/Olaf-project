@@ -24,6 +24,7 @@ export class Olaf {
     this.createUpperBody();
     this.createHead();
     this.createLeftArm();
+    this.createRightArm();
 
     // Position Olaf on the snow ground
     this.group.position.set(0, this.groundY, 0);
@@ -211,6 +212,58 @@ createLeftArm() {
     [-1.30, 2.82, 0],
     [-1.18, 2.96, 0],
     [-1.08, 3.05, 0],
+  ], 0.045);
+}
+
+createRightArm() {
+  const armMaterial = new THREE.MeshStandardMaterial({
+    color: 0x684027,
+    roughness: 1,
+  });
+
+  // Create a smooth, rounded twig
+  const createTwig = (points, radius) => {
+    const curve = new THREE.CatmullRomCurve3(
+      points.map(point => new THREE.Vector3(...point))
+    );
+
+    const geometry = new THREE.TubeGeometry(
+      curve,
+      16,
+      radius,
+      8,
+      false
+    );
+
+    const twig = new THREE.Mesh(geometry, armMaterial);
+    this.group.add(twig);
+  };
+
+  // Main arm: a natural bend from the shoulder to the hand
+  createTwig([
+    [0.48, 2.45, 0],
+    [0.75, 2.48, 0],
+    [1.05, 2.62, 0],
+    [1.30, 2.82, 0],
+  ], 0.075);
+
+  // Three small branches at the end of the arm
+  createTwig([
+    [1.30, 2.82, 0],
+    [1.48, 2.84, 0],
+    [1.75, 2.84, 0],
+  ], 0.045);
+
+  createTwig([
+    [1.30, 2.82, 0],
+    [1.36, 2.98, 0],
+    [1.35, 3.13, 0],
+  ], 0.045);
+
+  createTwig([
+    [1.30, 2.82, 0],
+    [1.18, 2.96, 0],
+    [1.08, 3.05, 0],
   ], 0.045);
 }
 
