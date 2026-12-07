@@ -247,9 +247,10 @@ export class Arendelle {
       roughness: 1,
     });
 
-    this.snowMaterial = new THREE.MeshStandardMaterial({
-      color: '#f5faff',
-      roughness: 1,
+    // Grey roof details
+    this.roofTrimMaterial = new THREE.MeshStandardMaterial({
+    color: '#92999e',
+    roughness: 0.95,
     });
 
     this.chimneyMaterial = new THREE.MeshStandardMaterial({
@@ -490,17 +491,17 @@ export class Arendelle {
     const positions = [-30, -20, -10, 10, 20, 30];
 
     const rows = [
-      // Inner row: north, east, south and west
-      { axis: 'z', fixed: -52.5, rotation: Math.PI, side: 0, row: 0 },
-      { axis: 'x', fixed: 52.5, rotation: Math.PI / 2, side: 1, row: 0 },
-      { axis: 'z', fixed: 52.5, rotation: 0, side: 2, row: 0 },
-      { axis: 'x', fixed: -52.5, rotation: -Math.PI / 2, side: 3, row: 0 },
+     // Inner row: north, east, south and west
+     { axis: 'z', fixed: -52.5, rotation: 0, side: 0, row: 0 },
+     { axis: 'x', fixed: 52.5, rotation: -Math.PI / 2, side: 1, row: 0 },
+     { axis: 'z', fixed: 52.5, rotation: Math.PI, side: 2, row: 0 },
+     { axis: 'x', fixed: -52.5, rotation: Math.PI / 2, side: 3, row: 0 },
 
-      // Outer row: doors face the main village street
-      { axis: 'z', fixed: -72.5, rotation: 0, side: 0, row: 1 },
-      { axis: 'x', fixed: 72.5, rotation: -Math.PI / 2, side: 1, row: 1 },
-      { axis: 'z', fixed: 72.5, rotation: Math.PI, side: 2, row: 1 },
-      { axis: 'x', fixed: -72.5, rotation: Math.PI / 2, side: 3, row: 1 },
+     // Outer row: entrances face towards the village centre
+     { axis: 'z', fixed: -72.5, rotation: 0, side: 0, row: 1 },
+     { axis: 'x', fixed: 72.5, rotation: -Math.PI / 2, side: 1, row: 1 },
+     { axis: 'z', fixed: 72.5, rotation: Math.PI, side: 2, row: 1 },
+     { axis: 'x', fixed: -72.5, rotation: Math.PI / 2, side: 3, row: 1 },
     ];
 
     const heights = [4.8, 5.5, 4.6, 5.2, 6, 4.9];
@@ -679,7 +680,7 @@ export class Arendelle {
     // Snow covering the roof ridge
     const snowRidge = new THREE.Mesh(
       new THREE.BoxGeometry(0.34, 0.12, depth + 1.25),
-      this.snowMaterial,
+      this.roofTrimMaterial,
     );
 
     snowRidge.position.y = baseHeight + wallHeight + roofHeight + 0.12;
@@ -689,7 +690,7 @@ export class Arendelle {
     for (const side of [-1, 1]) {
       const eaveSnow = new THREE.Mesh(
         new THREE.BoxGeometry(0.19, 0.12, depth + 1.15),
-        this.snowMaterial,
+        this.roofTrimMaterial,
       );
 
       eaveSnow.position.set(
@@ -840,29 +841,30 @@ export class Arendelle {
 
     house.add(chimneyCap);
 
-    // Stone path leading to the main street
-    const pathTexture = this.stoneTexture.clone();
-    pathTexture.repeat.set(1.3, 2);
-    pathTexture.needsUpdate = true;
+  // Cobblestone walkway connecting the house to the village street
+const pathTexture = this.stoneTexture.clone();
+pathTexture.repeat.set(1.5, 3);
+pathTexture.needsUpdate = true;
 
-    const path = new THREE.Mesh(
-      new THREE.PlaneGeometry(3, 3.6),
-      new THREE.MeshStandardMaterial({
-        map: pathTexture,
-        roughness: 1,
-      }),
-    );
+const path = new THREE.Mesh(
+  new THREE.PlaneGeometry(3, 3.6),
+  new THREE.MeshStandardMaterial({
+    map: pathTexture,
+    roughness: 1,
+  }),
+);
 
-    path.rotation.x = -Math.PI / 2;
+path.rotation.x = -Math.PI / 2;
 
-    path.position.set(
-      0,
-      0.045,
-      depth / 2 + 2.3,
-    );
+// The walkway follows the front door's direction
+path.position.set(
+  0,
+  0.045,
+  depth / 2 + 2.3,
+);
 
-    path.receiveShadow = true;
-    house.add(path);
+path.receiveShadow = true;
+house.add(path);
 
     // Shop signs on selected buildings
     if (config.label) {
