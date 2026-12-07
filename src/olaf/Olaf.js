@@ -519,45 +519,39 @@ createEyes() {
   });
 }
 
+  // Get the front surface of Olaf's head
+  getHeadSurface(x, y) {
+    const radius = 0.65;
+
+    const normalizedY =
+      (y - this.head.position.y) / (radius * this.head.scale.y);
+
+    const cheekShape =
+      1 + 0.25 * Math.exp(-Math.pow((normalizedY + 0.12) / 0.45, 2));
+
+    const topShape = 1 - 0.18 * Math.max(0, normalizedY);
+    const bottomShape = 1 - 0.2 * Math.max(0, -normalizedY);
+
+    const width = cheekShape * topShape * bottomShape;
+
+    const normalizedX =
+      (x - this.head.position.x) / (radius * this.head.scale.x * width);
+
+    return (
+      this.head.position.z +
+      radius *
+        this.head.scale.z *
+        width *
+        Math.sqrt(Math.max(0, 1 - normalizedX ** 2 - normalizedY ** 2))
+    );
+  }
+
 createEyebrows() {
   const eyebrowMaterial = new THREE.MeshStandardMaterial({
     color: 0x382519,
     roughness: 1,
     side: THREE.DoubleSide,
   });
-
-  // Get the front surface of Olaf's head
-  const getHeadSurface = (x, y) => {
-    const radius = 0.65;
-
-    const normalizedY =
-      (y - this.head.position.y) /
-      (radius * this.head.scale.y);
-
-    const cheekShape =
-      1 + 0.25 * Math.exp(
-        -Math.pow((normalizedY - 0.05) / 0.5, 2)
-      );
-
-    const topShape =
-      1 - 0.05 * Math.max(0, normalizedY);
-
-    const bottomShape =
-      1 - 0.35 * Math.max(0, -normalizedY);
-
-    const width = cheekShape * topShape * bottomShape;
-
-    const normalizedX =
-      (x - this.head.position.x) /
-      (radius * this.head.scale.x * width);
-
-    return this.head.position.z +
-      radius * this.head.scale.z * width *
-      Math.sqrt(Math.max(
-        0,
-        1 - normalizedX ** 2 - normalizedY ** 2
-      ));
-  };
 
   const createEyebrow = (points) => {
     const curve = new THREE.CatmullRomCurve3(
@@ -594,7 +588,7 @@ createEyebrows() {
       for (const side of [-1, 1]) {
         const x = point.x + perpendicular.x * width * side;
         const y = point.y + perpendicular.y * width * side;
-        const z = getHeadSurface(x, y) + 0.045;
+        const z = this.getHeadSurface(x, y) + 0.045;
 
         vertices.push(x, y, z);
       }
