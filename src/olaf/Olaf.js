@@ -31,6 +31,7 @@ export class Olaf {
     this.createEyebrows();
     this.createNose();
     this.createHair();
+    this.createMouth();
     
 
     // Position Olaf on the snow ground
@@ -745,6 +746,110 @@ createHair() {
     new THREE.Vector3(0.20, 4.34, -0.015),
     new THREE.Vector3(0.28, 4.40, -0.02),
   ]);
+}
+
+createMouth() {
+  const mouthMaterial = new THREE.MeshBasicMaterial({
+    color: 0x142b3b,
+    side: THREE.DoubleSide,
+  });
+
+  // Create Olaf's wide, open smile
+  const mouthShape = new THREE.Shape();
+
+  mouthShape.moveTo(-0.32, 3.30);
+
+  // Upper edge of the mouth
+  mouthShape.quadraticCurveTo(
+    -0.16, 3.39,
+    0, 3.36
+  );
+
+  mouthShape.quadraticCurveTo(
+    0.18, 3.39,
+    0.32, 3.30
+  );
+
+  // Right side
+  mouthShape.quadraticCurveTo(
+    0.38, 3.22,
+    0.34, 3.11
+  );
+
+  // Rounded bottom
+  mouthShape.quadraticCurveTo(
+    0.25, 2.94,
+    0.08, 2.88
+  );
+
+  mouthShape.quadraticCurveTo(
+    -0.10, 2.86,
+    -0.24, 2.97
+  );
+
+  // Left side
+  mouthShape.quadraticCurveTo(
+    -0.37, 3.10,
+    -0.32, 3.30
+  );
+
+  const geometry = new THREE.ShapeGeometry(
+    mouthShape,
+    32
+  );
+
+  // Project the mouth onto the curved surface of Olaf's head
+  const positions = geometry.attributes.position;
+
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i);
+    const y = positions.getY(i);
+
+    const radius = 0.65;
+
+    const normalizedY =
+      (y - this.head.position.y) /
+      (radius * this.head.scale.y);
+
+    const cheekShape =
+      1 + 0.25 * Math.exp(
+        -Math.pow((normalizedY - 0.05) / 0.5, 2)
+      );
+
+    const topShape =
+      1 - 0.05 * Math.max(0, normalizedY);
+
+    const bottomShape =
+      1 - 0.35 * Math.max(0, -normalizedY);
+
+    const width =
+      cheekShape * topShape * bottomShape;
+
+    const normalizedX =
+      (x - this.head.position.x) /
+      (radius * this.head.scale.x * width);
+
+    const surfaceZ =
+      this.head.position.z +
+      radius * this.head.scale.z * width *
+      Math.sqrt(Math.max(
+        0,
+        1 - normalizedX ** 2 - normalizedY ** 2
+      ));
+
+    positions.setZ(i, surfaceZ + 0.035);
+  }
+
+  geometry.computeVertexNormals();
+
+  this.mouth = new THREE.Mesh(
+    geometry,
+    mouthMaterial
+  );
+
+  this.mouth.renderOrder = 2;
+
+  this.group.add(this.mouth);
 }
 
 
