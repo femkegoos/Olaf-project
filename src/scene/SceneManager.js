@@ -13,7 +13,7 @@ export class SceneManager {
     this.scene.background = fogColor;
     this.scene.fog = new THREE.Fog(fogColor, 100, 200);
 
-    this.cameraViewSize = 45;
+    this.cameraViewSize = 60;
     this.cameraTarget = new THREE.Vector3();
     this.cameraOffset = new THREE.Vector3(0, 38, 55);
     const aspect = window.innerWidth / window.innerHeight;

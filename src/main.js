@@ -8,15 +8,17 @@ import './style.css';
 
 const canvas = document.querySelector('#scene');
 const sceneManager = new SceneManager(canvas);
-// Create Arendelle in the existing scene
+
 const arendelle = new Arendelle(
   sceneManager.scene,
   sceneManager.ground.position.y,
 );
+
 const olaf = new Olaf(
   sceneManager.scene,
   sceneManager.ground.position.y,
 );
+
 const snowgies = [
   new Snowgie(sceneManager.scene, sceneManager.ground.position.y, {
     camera: sceneManager.camera,
