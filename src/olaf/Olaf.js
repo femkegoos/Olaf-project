@@ -510,7 +510,7 @@ createEyebrows() {
     const vertices = [];
     const indices = [];
     const segments = 24;
-    const maxWidth = 0.038;
+    const maxWidth = 0.022;
 
     for (let i = 0; i <= segments; i++) {
       const t = i / segments;
@@ -525,17 +525,13 @@ createEyebrows() {
       ).normalize();
 
       // Taper both ends, keeping the middle thicker
-      const taper = Math.pow(
-        Math.sin(Math.PI * t),
-        0.65
-      );
-
+      const taper = Math.pow(Math.sin(Math.PI * t), 0.55);
       const width = maxWidth * taper;
 
       for (const side of [-1, 1]) {
         const x = point.x + perpendicular.x * width * side;
         const y = point.y + perpendicular.y * width * side;
-        const z = this.getHeadSurface(x, y) + 0.045;
+        const z = this.getHeadSurface(x, y) + 0.022;
 
         vertices.push(x, y, z);
       }
@@ -571,18 +567,18 @@ createEyebrows() {
 
   // Olaf's left eyebrow
   createEyebrow([
-    [-0.34, 3.91],
-    [-0.26, 3.97],
-    [-0.17, 3.99],
-    [-0.09, 3.95],
+    [-0.21, 3.94],
+    [-0.16, 3.99],
+    [-0.11, 3.99],
+    [-0.07, 3.95],
   ]);
 
   // Olaf's right eyebrow
   createEyebrow([
-    [0.09, 3.95],
-    [0.17, 3.99],
-    [0.26, 3.97],
-    [0.34, 3.91],
+    [0.07, 3.95],
+    [0.11, 3.99],
+    [0.16, 3.99],
+    [0.21, 3.94],
   ]);
 }
 
